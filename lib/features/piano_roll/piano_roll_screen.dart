@@ -52,7 +52,8 @@ class _PianoRollScreenState extends State<PianoRollScreen> {
                   child: Text(noteName, style: TextStyle(fontSize: 10, color: isBlack ? Colors.white70 : Colors.white)),
                 ),
                 Expanded(child: Row(children: List.generate(steps, (column) {
-                  final existing = widget.project.notes.where((n) => n.pitch == pitch && n.step == column).firstOrNull;
+                  final matches = widget.project.notes.where((n) => n.pitch == pitch && n.step == column).toList();
+                  final existing = matches.isEmpty ? null : matches.first;
                   final beat = column % widget.project.stepsPerBar == 0;
                   return Expanded(child: GestureDetector(
                     onTap: () {
