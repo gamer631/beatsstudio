@@ -76,7 +76,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
             Row(children: [
               SizedBox(width: 82, child: Text(track.name, style: const TextStyle(fontSize: 11, color: Colors.white70))),
               const Icon(Icons.volume_down, size: 16),
-              Expanded(child: Slider(value: track.volume.clamp(0, 1), onChanged: (v) {
+              Expanded(child: Slider(value: track.volume.clamp(0.0, 1.0).toDouble(), onChanged: (v) {
                 setState(() => track.volume = v);
                 widget.onChanged();
               })),
