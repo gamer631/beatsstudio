@@ -28,11 +28,20 @@ class _SequencerScreenState extends State<SequencerScreen> {
     if (!widget.audio.available) return;
     final stepMicros = (60000000 / widget.project.tempo / widget.project.stepsPerBeat).round();
     _clock = Timer.periodic(Duration(microseconds: stepMicros), (_) {
-      final step = _playhead % widget.project.stepsPerBar;
+      final globalStep = _playhead;
+      final step = globalStep % widget.project.stepsPerBar;
       for (var i = 0; i < widget.project.tracks.length && i < 4; i++) {
         final track = widget.project.tracks[i];
         if (track.steps[step % track.steps.length]) {
           if (i < 4) widget.audio.triggerDrum(i, velocity: track.volume);
+        }
+      }
+      for (var n = 0; n < widget.project.notes.length; n++) {
+        final note = widget.project.notes[n];
+        if (note.step == globalStep) {
+          final voice = 4 + (n % 12);
+          widget.audio.noteOn(voice, note.pitch, velocity: note.velocity);
+          Future<void>.delayed(Duration(microseconds: stepMicros * note.length), () => widget.audio.noteOff(voice));
         }
       }
       setState(() => _playhead = (_playhead + 1) % (widget.project.stepsPerBar * _bars));
