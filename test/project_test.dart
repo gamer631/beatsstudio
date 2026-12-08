@@ -12,9 +12,12 @@ void main() {
     expect(restored.tracks.first.steps[1], isTrue);
     expect(restored.tracks.length, original.tracks.length);
     original.notes.add(BeatNote(pitch: 60, step: 3, length: 2, velocity: 0.7));
+    original.clips.add(BeatClip(trackIndex: 1, startStep: 16, lengthSteps: 8));
     final withNote = BeatProject.decode(original.encode());
     expect(withNote.notes.single.pitch, 60);
     expect(withNote.notes.single.length, 2);
+    expect(withNote.clips.single.startStep, 16);
+    expect(withNote.clips.single.lengthSteps, 8);
   });
 
   test('WAV renderer writes a valid stereo PCM RIFF header', () {
