@@ -29,13 +29,13 @@ class _ArrangementScreenState extends State<ArrangementScreen> {
           const SizedBox(height: 18),
           Row(children: [
             const SizedBox(width: 82),
-            ...List.generate(_bars, (bar) => Expanded(child: Center(child: Text('BAR ${bar + 1}', style: const TextStyle(fontSize: 10, color: Colors.white54))))),
+            Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: totalSteps * 24.0, child: Row(children: List.generate(_bars, (bar) => SizedBox(width: project.stepsPerBar * 24.0, child: Center(child: Text('BAR ${bar + 1}', style: const TextStyle(fontSize: 10, color: Colors.white54)))))))),
           ]),
           const SizedBox(height: 8),
           for (var trackIndex = 0; trackIndex < project.tracks.length; trackIndex++) ...[
             Row(children: [
               SizedBox(width: 82, child: Text(project.tracks[trackIndex].name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
-              Expanded(child: Row(children: List.generate(totalSteps, (step) {
+              Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: totalSteps * 24.0, child: Row(children: List.generate(totalSteps, (step) {
                 final clips = project.clips.where((item) =>
                   item.trackIndex == trackIndex &&
                   step >= item.startStep &&
@@ -70,7 +70,7 @@ class _ArrangementScreenState extends State<ArrangementScreen> {
                     child: start ? const Center(child: Icon(Icons.play_arrow, size: 12, color: Color(0xFF171722))) : null,
                   ),
                 ));
-              }))),
+              }))))),
             ]),
             const SizedBox(height: 10),
           ],
