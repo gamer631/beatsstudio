@@ -1,39 +1,46 @@
 # BeatStudio
 
-Android-first mobile digital audio workstation built with Flutter/Dart and a native C++ audio engine using Google's Oboe library.
+Android-first, touch-focused music production app built with Flutter/Dart and a native C++ audio engine using Google's Oboe.
 
-## M001 foundation
+## Current implementation
 
-- Flutter mobile studio starter interface.
-- Dart FFI bridge for the native audio engine.
-- C++ Oboe output stream generating a 440 Hz test tone.
-- Low-latency and exclusive stream mode requests, where supported.
-- GitHub Actions for Dart formatting, analysis, widget tests, and Android debug APK artifacts.
+- Dark, responsive Flutter studio shell.
+- Dart FFI bridge to the native Oboe audio engine.
+- Native 440 Hz test tone for validating Android output.
+- Versioned JSON project model with tempo, tracks, drum steps, and piano-roll notes.
+- Interactive 16-step drum sequencer with 1/2/4-bar views and per-track level controls.
+- Touch piano roll with octave navigation and note placement/removal.
+- Copy project JSON to the clipboard for backup/inspection.
+- GitHub Actions formatting, analysis, tests, and debug APK build workflow.
 
-This test tone validates the native audio path only. Sequencing, instruments, project editing, mixing, and export are later milestones.
+**Important:** The current sequencer and piano-roll edits are project-data editing features. They are not yet connected to sample/synth voices in the native audio engine. The only confirmed native sound path in this foundation is the test tone. Do not treat this build as a finished DAW.
 
-## Build
+## Build locally
 
 Install Flutter stable, Android SDK/NDK, Java 17, and Python 3.
 
 ```bash
 flutter pub get
 python3 tool/prepare_android.py
+flutter analyze --no-fatal-infos
+flutter test
 flutter build apk --debug
 ```
 
 APK output: `build/app/outputs/flutter-apk/app-debug.apk`.
 
-## GitHub Actions
+## CI and APK artifact
 
-Android CI runs on pushes to main and feature branches, pull requests, and manual dispatch. A successful build uploads `beatstudio-android-debug` for 14 days.
+GitHub Actions runs on pushes to `main` and `feature/**`, pull requests, and manual dispatch. After Flutter checks pass, it builds a debug APK and uploads `beatstudio-android-debug` for 14 days. A debug artifact is not a signed production release.
 
-## Architecture
+## Architecture and roadmap
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap and milestone status](docs/ROADMAP.md)
+- [Testing strategy](docs/TESTING.md)
 
-## Audio notes
+## Audio and licensing notes
 
-Oboe requests low-latency performance and exclusive sharing, but Android may select a different mode. Measure latency and glitch performance on physical devices. Bluetooth is not assumed to be low latency.
+Oboe requests low-latency performance and exclusive sharing, but Android may select another mode. Measure latency and glitch performance on physical devices. Bluetooth is not assumed to be low latency.
 
-Project licensing and bundled sample licensing will be finalized before public beta. No third-party sample packs are included in this foundation.
+No third-party sample packs are bundled. Sample and preset licensing/attribution requirements must be completed before public beta.
