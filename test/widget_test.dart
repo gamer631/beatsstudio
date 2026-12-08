@@ -8,6 +8,6 @@ void main() {
     expect(find.text('BEATSTUDIO'), findsOneWidget);
     expect(find.text('Step Sequencer'), findsOneWidget);
     expect(find.text('Piano Roll'), findsOneWidget);
-    expect(find.text('M001 · AUDIO FOUNDATION'), findsOneWidget);
+    expect(find.text('M002–M003 · PROJECT + SEQUENCER'), findsOneWidget);
   });
 }
