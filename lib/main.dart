@@ -1,7 +1,7 @@
-import 'dart:ffi' as ffi;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'audio/audio_engine.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
 import 'features/piano_roll/piano_roll_screen.dart';
@@ -10,29 +10,6 @@ void main() => runApp(const ProviderScope(child: BeatStudioApp()));
 
 final audioEngineProvider = Provider<AudioEngine>((ref) => AudioEngine());
 
-class AudioEngine {
-  ffi.DynamicLibrary? _library;
-  late final int Function() _start;
-  late final int Function() _stop;
-  late final int Function() _isRunning;
-  String? error;
-
-  AudioEngine() {
-    try {
-      _library = ffi.DynamicLibrary.open('libbeatstudio_audio.so');
-      _start = _library!.lookupFunction<ffi.Int32 Function(), int Function()>('bs_audio_start');
-      _stop = _library!.lookupFunction<ffi.Int32 Function(), int Function()>('bs_audio_stop');
-      _isRunning = _library!.lookupFunction<ffi.Int32 Function(), int Function()>('bs_audio_is_running');
-    } catch (e) {
-      error = 'Native audio is not available in this build: $e';
-    }
-  }
-
-  bool get available => _library != null;
-  bool get isRunning => available && _isRunning() == 1;
-  bool start() => available && _start() == 0;
-  bool stop() => available && _stop() == 0;
-}
 
 class BeatStudioApp extends StatelessWidget {
   const BeatStudioApp({super.key});
@@ -90,7 +67,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
                 Row(children: [
                   Expanded(child: FilledButton.icon(
                     onPressed: engine.available ? () {
-                      final ok = _running ? engine.stop() : engine.start();
+                      final ok = engine.setTestTone(!_running);
                       setState(() => _running = ok && !_running);
                     } : null,
                     icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
