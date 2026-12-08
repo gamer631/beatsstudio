@@ -7,13 +7,15 @@ class BeatProject {
     this.beatsPerBar = 4,
     this.stepsPerBeat = 4,
     List<BeatTrack>? tracks,
-  }) : tracks = tracks ?? BeatTrack.defaults();
+    List<BeatNote>? notes,
+  }) : tracks = tracks ?? BeatTrack.defaults(), notes = notes ?? <BeatNote>[];
 
   String name;
   double tempo;
   int beatsPerBar;
   int stepsPerBeat;
   final List<BeatTrack> tracks;
+  final List<BeatNote> notes;
 
   int get stepsPerBar => beatsPerBar * stepsPerBeat;
 
@@ -24,6 +26,7 @@ class BeatProject {
     'beatsPerBar': beatsPerBar,
     'stepsPerBeat': stepsPerBeat,
     'tracks': tracks.map((track) => track.toJson()).toList(),
+    'notes': notes.map((note) => note.toJson()).toList(),
   };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
@@ -40,6 +43,7 @@ class BeatProject {
       beatsPerBar: (json['beatsPerBar'] as num?)?.toInt() ?? 4,
       stepsPerBeat: (json['stepsPerBeat'] as num?)?.toInt() ?? 4,
       tracks: rawTracks.map((item) => BeatTrack.fromJson(item as Map<String, dynamic>)).toList(),
+      notes: (json['notes'] as List<dynamic>? ?? const []).map((item) => BeatNote.fromJson(item as Map<String, dynamic>)).toList(),
     );
   }
 }
@@ -71,5 +75,24 @@ class BeatTrack {
     steps: (json['steps'] as List<dynamic>? ?? const []).map((v) => v as bool).toList(),
     volume: (json['volume'] as num?)?.toDouble() ?? 0.8,
     pan: (json['pan'] as num?)?.toDouble() ?? 0,
+  );
+}
+
+class BeatNote {
+  BeatNote({required this.pitch, required this.step, this.length = 1, this.velocity = 0.8});
+  int pitch;
+  int step;
+  int length;
+  double velocity;
+
+  Map<String, Object?> toJson() => {
+    'pitch': pitch, 'step': step, 'length': length, 'velocity': velocity,
+  };
+
+  factory BeatNote.fromJson(Map<String, dynamic> json) => BeatNote(
+    pitch: (json['pitch'] as num).toInt(),
+    step: (json['step'] as num).toInt(),
+    length: (json['length'] as num?)?.toInt() ?? 1,
+    velocity: (json['velocity'] as num?)?.toDouble() ?? 0.8,
   );
 }
