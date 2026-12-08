@@ -5,6 +5,8 @@ import 'audio/audio_engine.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
 import 'features/piano_roll/piano_roll_screen.dart';
+import 'features/instruments/instrument_screen.dart';
+import 'features/mixer/mixer_screen.dart';
 
 void main() => runApp(const ProviderScope(child: BeatStudioApp()));
 
@@ -97,14 +99,14 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
               children: [
                 _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, audio: engine, onChanged: () => setState(() {}))))),
                 _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PianoRollScreen(project: _project, audio: engine, onChanged: () => setState(() {}))))),
-                _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => _showComingSoon(context, 'Instruments')),
-                _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => _showComingSoon(context, 'Mixer')),
+                _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InstrumentScreen(audio: engine)))),
+                _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MixerScreen(audio: engine)))),
               ],
             ),
             const SizedBox(height: 20),
             const Text('M002–M003 · PROJECT + SEQUENCER', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
             const SizedBox(height: 6),
-            const Text('Project model, editable drum patterns and track level controls are now in place. Native sample playback and the remaining production tools are still under development.', style: TextStyle(color: Colors.white60, height: 1.45)),
+            const Text('Project editing, a touch piano roll, a polyphonic oscillator, and sequencer playback are connected to the native audio engine. Sample-based drums, advanced effects, recording and export remain in development.', style: TextStyle(color: Colors.white60, height: 1.45)),
           ],
         ),
       ),
