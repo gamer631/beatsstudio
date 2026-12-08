@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'audio/audio_engine.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
 import 'features/piano_roll/piano_roll_screen.dart';
 import 'features/instruments/instrument_screen.dart';
 import 'features/mixer/mixer_screen.dart';
+import 'services/project_storage.dart';
+import 'services/wav_exporter.dart';
 
 void main() => runApp(const ProviderScope(child: BeatStudioApp()));
 
@@ -41,6 +44,56 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
   int _selectedTab = 0;
   double _tempo = 120;
   late BeatProject _project = BeatProject();
+  final ProjectStorage _storage = ProjectStorage();
+  final WavExporter _exporter = WavExporter();
+  bool _busy = false;
+
+  Future<void> _saveProject() async {
+    setState(() => _busy = true);
+    try {
+      final file = await _storage.save(_project);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved: ${file.uri.pathSegments.last}')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Save failed: $error')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _loadProject() async {
+    try {
+      final files = await _storage.list();
+      if (!mounted) return;
+      if (files.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No saved projects yet.')));
+        return;
+      }
+      final selected = await showDialog<dynamic>(context: context, builder: (dialogContext) => AlertDialog(
+        title: const Text('OPEN PROJECT'),
+        content: SizedBox(width: double.maxFinite, child: ListView(shrinkWrap: true, children: files.map((file) => ListTile(
+          leading: const Icon(Icons.audio_file_outlined),
+          title: Text(file.uri.pathSegments.last.replaceAll('.beatstudio.json', '')),
+          onTap: () => Navigator.pop(dialogContext, file),
+        )).toList())),
+      ));
+      if (selected == null || !mounted) return;
+      final loaded = await _storage.load(selected as dynamic);
+      setState(() { _project = loaded; _tempo = loaded.tempo; });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Opened ${loaded.name}')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Open failed: $error')));
+    }
+  }
+
+  Future<void> _exportWav() async {
+    setState(() => _busy = true);
+    try {
+      final file = await _exporter.export(_project, bars: 4);
+      if (!mounted) return;
+      await Share.shareXFiles([XFile(file.path)], text: 'BeatStudio WAV export: ${_project.name}');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $error')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +101,11 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('BEATSTUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
-        actions: [IconButton(onPressed: () => _showProjectJson(context, _project), icon: const Icon(Icons.data_object_outlined))],
+        actions: [
+          IconButton(tooltip: 'Open project', onPressed: _busy ? null : _loadProject, icon: const Icon(Icons.folder_open)),
+          IconButton(tooltip: 'Save project', onPressed: _busy ? null : _saveProject, icon: const Icon(Icons.save_outlined)),
+          PopupMenuButton<String>(onSelected: (value) { if (value == 'wav') _exportWav(); if (value == 'json') _showProjectJson(context, _project); }, itemBuilder: (_) => const [PopupMenuItem(value: 'wav', child: Text('Export 4 bars to WAV')), PopupMenuItem(value: 'json', child: Text('View project JSON'))]),
+        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -108,7 +165,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
             const SizedBox(height: 20),
             const Text('M002–M003 · PROJECT + SEQUENCER', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
             const SizedBox(height: 6),
-            const Text('Project editing, a touch piano roll, a polyphonic oscillator, and sequencer playback are connected to the native audio engine. Sample-based drums, advanced effects, recording and export remain in development.', style: TextStyle(color: Colors.white60, height: 1.45)),
+            const Text('Edit patterns and melodies, play a polyphonic synth, save projects locally, and render a four-bar WAV mix. Sample libraries, advanced effects and multitrack recording remain in development.', style: TextStyle(color: Colors.white60, height: 1.45)),
           ],
         ),
       ),
