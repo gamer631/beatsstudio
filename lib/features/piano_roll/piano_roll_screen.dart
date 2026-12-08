@@ -20,8 +20,8 @@ class _PianoRollScreenState extends State<PianoRollScreen> {
     final steps = widget.project.stepsPerBar * _bars;
     return Scaffold(
       appBar: AppBar(title: const Text('PIANO ROLL'), actions: [
-        IconButton(onPressed: () => setState(() => _octave = (_octave + 1).clamp(1, 7)), icon: const Icon(Icons.keyboard_arrow_up)),
-        IconButton(onPressed: () => setState(() => _octave = (_octave - 1).clamp(1, 7)), icon: const Icon(Icons.keyboard_arrow_down)),
+        IconButton(onPressed: () => setState(() => _octave = (_octave + 1).clamp(1, 7).toInt()), icon: const Icon(Icons.keyboard_arrow_up)),
+        IconButton(onPressed: () => setState(() => _octave = (_octave - 1).clamp(1, 7).toInt()), icon: const Icon(Icons.keyboard_arrow_down)),
       ]),
       body: Column(children: [
         Padding(
