@@ -69,8 +69,10 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
                 Row(children: [
                   Expanded(child: FilledButton.icon(
                     onPressed: engine.available ? () {
-                      final ok = engine.setTestTone(!_running);
-                      setState(() => _running = ok && !_running);
+                      final ok = _running
+                          ? (engine.setTestTone(false) && engine.stop())
+                          : (engine.start() && engine.setTestTone(true));
+                      setState(() => _running = ok);
                     } : null,
                     icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
                     label: Text(_running ? 'STOP AUDIO' : 'TEST AUDIO'),
