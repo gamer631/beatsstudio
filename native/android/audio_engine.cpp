@@ -11,6 +11,9 @@ extern "C" int32_t bs_audio_start();
 
 namespace {
 constexpr int kVoiceCount = 16;
+constexpr int kDrumCount = 4;
+
+struct DrumCommand { std::atomic<uint32_t> sequence{0}; std::atomic<float> velocity{0.8F}; };
 constexpr double kPi = 3.14159265358979323846;
 
 struct Voice {
@@ -37,6 +40,29 @@ class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
         if (test_phase_ >= 2.0 * kPi) test_phase_ -= 2.0 * kPi;
       }
       const float envelope_step = static_cast<float>(1.0 - std::exp(-1.0 / (sample_rate * 0.005)));
+      for (int drum = 0; drum < kDrumCount; ++drum) {
+        const uint32_t command = drums_[drum].sequence.load(std::memory_order_relaxed);
+        if (command != drum_sequence_[drum]) {
+          drum_sequence_[drum] = command;
+          drum_envelope_[drum] = drums_[drum].velocity.load(std::memory_order_relaxed);
+          drum_phase_[drum] = 0.0;
+        }
+        if (drum_envelope_[drum] > 0.0001F) {
+          const double t = drum_phase_[drum];
+          if (drum == 0) {
+            const double frequency = 48.0 + 110.0 * std::exp(-t * 35.0);
+            mixed += static_cast<float>(std::sin(2.0 * kPi * frequency * t) * drum_envelope_[drum] * 0.65);
+            drum_envelope_[drum] *= 0.9990F;
+          } else {
+            noise_state_[drum] = noise_state_[drum] * 1664525U + 1013904223U;
+            const float noise = (static_cast<float>((noise_state_[drum] >> 8) & 0xFFFFU) / 32768.0F) - 1.0F;
+            const float tone = static_cast<float>(std::sin(2.0 * kPi * (drum == 1 ? 180.0 : 7000.0) * t));
+            mixed += (drum == 1 ? noise * 0.7F + tone * 0.3F : noise) * drum_envelope_[drum] * (drum == 1 ? 0.30F : 0.16F);
+            drum_envelope_[drum] *= drum == 3 ? 0.99955F : 0.9975F;
+          }
+          drum_phase_[drum] += 1.0 / sample_rate;
+        }
+      }
       for (auto& voice : voices_) {
         const bool gate = voice.gate.load(std::memory_order_relaxed);
         const float target = gate ? voice.gain.load(std::memory_order_relaxed) : 0.0F;
@@ -61,6 +87,11 @@ class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
   }
 
   std::array<Voice, kVoiceCount> voices_;
+  std::array<DrumCommand, kDrumCount> drums_;
+  std::array<uint32_t, kDrumCount> drum_sequence_{};
+  std::array<float, kDrumCount> drum_envelope_{};
+  std::array<double, kDrumCount> drum_phase_{};
+  std::array<uint32_t, kDrumCount> noise_state_{0x12345678U, 0x87654321U, 0xA5A5A5A5U, 0x5A5A5A5AU};
   std::atomic<float> master_gain_{0.7F};
   std::atomic<bool> test_tone_{false};
 
@@ -134,6 +165,14 @@ extern "C" int32_t bs_audio_note_on(int32_t voice_index, int32_t midi_note, floa
 extern "C" int32_t bs_audio_note_off(int32_t voice_index) {
   if (voice_index < 0 || voice_index >= kVoiceCount) return -1;
   callback.voices_[static_cast<size_t>(voice_index)].gate.store(false, std::memory_order_release);
+  return 0;
+}
+
+extern "C" int32_t bs_audio_drum_trigger(int32_t drum_type, float velocity) {
+  if (drum_type < 0 || drum_type >= kDrumCount) return -1;
+  callback.drums_[static_cast<std::size_t>(drum_type)].velocity.store(std::clamp(velocity, 0.0F, 1.0F), std::memory_order_relaxed);
+  callback.drums_[static_cast<std::size_t>(drum_type)].sequence.fetch_add(1, std::memory_order_release);
+  if (!running.load(std::memory_order_acquire)) return bs_audio_start();
   return 0;
 }
 
