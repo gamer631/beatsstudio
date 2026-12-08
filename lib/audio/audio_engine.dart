@@ -9,6 +9,7 @@ class AudioEngine {
   late final int Function(int, int, double) _noteOn;
   late final int Function(int) _noteOff;
   late final int Function(double) _setMasterGain;
+  late final int Function(int, double) _drumTrigger;
   String? error;
 
   AudioEngine() {
@@ -21,6 +22,7 @@ class AudioEngine {
       _noteOn = _library!.lookupFunction<ffi.Int32 Function(ffi.Int32, ffi.Int32, ffi.Float), int Function(int, int, double)>('bs_audio_note_on');
       _noteOff = _library!.lookupFunction<ffi.Int32 Function(ffi.Int32), int Function(int)>('bs_audio_note_off');
       _setMasterGain = _library!.lookupFunction<ffi.Int32 Function(ffi.Float), int Function(double)>('bs_audio_set_master_gain');
+      _drumTrigger = _library!.lookupFunction<ffi.Int32 Function(ffi.Int32, ffi.Float), int Function(int, double)>('bs_audio_drum_trigger');
     } catch (e) {
       error = 'Native audio is not available in this build: $e';
     }
@@ -35,4 +37,6 @@ class AudioEngine {
       available && _noteOn(voice, midiNote, velocity) == 0;
   bool noteOff(int voice) => available && _noteOff(voice) == 0;
   bool setMasterGain(double gain) => available && _setMasterGain(gain) == 0;
+  bool triggerDrum(int type, {double velocity = 0.8}) =>
+      available && _drumTrigger(type, velocity) == 0;
 }
