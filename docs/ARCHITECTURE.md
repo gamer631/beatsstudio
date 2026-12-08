@@ -1,6 +1,6 @@
 # BeatStudio — Android-First Architecture
 
-**Status:** Architecture proposal — awaiting approval before implementation  
+**Status:** Approved architecture; implementation in progress  
 **Repository:** https://github.com/gamer631/beatsstudio  
 **Product:** BeatStudio, a mobile-first digital audio workstation (DAW)
 
@@ -249,4 +249,4 @@ The first Android release will not promise VST3 support, desktop plugin hosting,
 
 ## 14. Approval gate
 
-This document records the proposed architecture and milestones. **No application source code should be implemented until the user approves this architecture.** After approval, begin M001, keep each milestone in a focused pull request, and report actual build/test evidence rather than assumed completion.
+This document records the proposed architecture and milestones. Architecture approval was received before M001 implementation. Continue milestone-based delivery, keep the architecture and implementation status synchronized, and report actual build/test evidence rather than assumed completion.
