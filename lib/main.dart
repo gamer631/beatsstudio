@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'audio/audio_engine.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
+import 'features/arrangement/arrangement_screen.dart';
 import 'features/piano_roll/piano_roll_screen.dart';
 import 'features/instruments/instrument_screen.dart';
 import 'features/mixer/mixer_screen.dart';
