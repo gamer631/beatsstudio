@@ -32,7 +32,8 @@ class _SequencerScreenState extends State<SequencerScreen> {
       final step = globalStep % widget.project.stepsPerBar;
       for (var i = 0; i < widget.project.tracks.length && i < 4; i++) {
         final track = widget.project.tracks[i];
-        if (track.steps[step % track.steps.length]) {
+        final arranged = widget.project.clips.isEmpty || widget.project.clips.any((clip) => clip.trackIndex == i && globalStep >= clip.startStep && globalStep < clip.startStep + clip.lengthSteps);
+        if (arranged && track.steps[step % track.steps.length]) {
           if (i < 4) widget.audio.triggerDrum(i, velocity: track.volume);
         }
       }
