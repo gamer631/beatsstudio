@@ -36,10 +36,11 @@ class _ArrangementScreenState extends State<ArrangementScreen> {
             Row(children: [
               SizedBox(width: 82, child: Text(project.tracks[trackIndex].name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))),
               Expanded(child: Row(children: List.generate(totalSteps, (step) {
-                final clip = project.clips.where((item) =>
+                final clips = project.clips.where((item) =>
                   item.trackIndex == trackIndex &&
                   step >= item.startStep &&
-                  step < item.startStep + item.lengthSteps).firstOrNull;
+                  step < item.startStep + item.lengthSteps).toList();
+                final clip = clips.isEmpty ? null : clips.first;
                 final start = clip != null && clip.startStep == step;
                 return Expanded(child: GestureDetector(
                   onTap: () {
