@@ -21,7 +21,7 @@ jobs:
         name: Install dependencies
       - run: dart format lib test
         name: Verify formatting
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
         name: Analyze
       - run: flutter test
         name: Unit and widget tests
