@@ -40,7 +40,8 @@ class WavExporter {
       final patternStep = step % project.stepsPerBar;
       for (var trackIndex = 0; trackIndex < project.tracks.length; trackIndex++) {
         final track = project.tracks[trackIndex];
-        if (track.steps.isEmpty || !track.steps[patternStep % track.steps.length]) continue;
+        final arranged = project.clips.isEmpty || project.clips.any((clip) => clip.trackIndex == trackIndex && step >= clip.startStep && step < clip.startStep + clip.lengthSteps);
+        if (!arranged || track.steps.isEmpty || !track.steps[patternStep % track.steps.length]) continue;
         final time = localFrame / sampleRate;
         final gain = track.volume.clamp(0.0, 1.0).toDouble();
         if (trackIndex == 0 || track.name.toLowerCase().contains('kick')) {
