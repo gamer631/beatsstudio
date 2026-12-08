@@ -32,9 +32,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
       for (var i = 0; i < widget.project.tracks.length && i < 4; i++) {
         final track = widget.project.tracks[i];
         if (track.steps[step % track.steps.length]) {
-          final midi = [36, 48, 60, 72][i];
-          widget.audio.noteOn(i, midi, velocity: track.volume);
-          Future<void>.delayed(const Duration(milliseconds: 90), () => widget.audio.noteOff(i));
+          if (i < 4) widget.audio.triggerDrum(i, velocity: track.volume);
         }
       }
       setState(() => _playhead = (_playhead + 1) % (widget.project.stepsPerBar * _bars));
