@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +41,7 @@ class StudioHome extends ConsumerStatefulWidget {
   ConsumerState<StudioHome> createState() => _StudioHomeState();
 }
 
-class _StudioHomeState extends ConsumerState<StudioHome> {
+class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObserver {
   bool _running = false;
   int _selectedTab = 0;
   double _tempo = 120;
@@ -47,6 +49,36 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
   final ProjectStorage _storage = ProjectStorage();
   final WavExporter _exporter = WavExporter();
   bool _busy = false;
+  Timer? _autosaveTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _autosaveTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _autosaveTimer?.cancel();
+      _storage.save(_project);
+    }
+  }
+
+  void _onProjectChanged() {
+    if (mounted) setState(() {});
+    _autosaveTimer?.cancel();
+    _autosaveTimer = Timer(const Duration(milliseconds: 1200), () {
+      _storage.save(_project);
+    });
+  }
 
   Future<void> _saveProject() async {
     setState(() => _busy = true);
@@ -67,7 +99,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No saved projects yet.')));
         return;
       }
-      final selected = await showDialog<dynamic>(context: context, builder: (dialogContext) => AlertDialog(
+      final selected = await showDialog<File>(context: context, builder: (dialogContext) => AlertDialog(
         title: const Text('OPEN PROJECT'),
         content: SizedBox(width: double.maxFinite, child: ListView(shrinkWrap: true, children: files.map((file) => ListTile(
           leading: const Icon(Icons.audio_file_outlined),
@@ -76,7 +108,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
         )).toList())),
       ));
       if (selected == null || !mounted) return;
-      final loaded = await _storage.load(selected as dynamic);
+      final loaded = await _storage.load(selected);
       setState(() { _project = loaded; _tempo = loaded.tempo; });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Opened ${loaded.name}')));
     } catch (error) {
@@ -135,7 +167,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
                     label: Text(_running ? 'STOP AUDIO' : 'TEST AUDIO'),
                   )),
                   const SizedBox(width: 10),
-                  OutlinedButton.icon(onPressed: () => setState(() { _project = BeatProject(); _tempo = 120; }), icon: const Icon(Icons.add), label: const Text('NEW')),
+                  OutlinedButton.icon(onPressed: () { setState(() { _project = BeatProject(); _tempo = 120; }); _onProjectChanged(); }, icon: const Icon(Icons.add), label: const Text('NEW')),
                 ]),
                 if (!engine.available) ...[
                   const SizedBox(height: 12),
@@ -148,7 +180,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
               const Text('SESSION CONTROL', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
               Text('${_tempo.round()} BPM', style: const TextStyle(color: Color(0xFFBDAAFF), fontWeight: FontWeight.bold)),
             ]),
-            Slider(value: _tempo, min: 60, max: 200, divisions: 140, onChanged: (v) => setState(() { _tempo = v; _project.tempo = v; })),
+            Slider(value: _tempo, min: 60, max: 200, divisions: 140, onChanged: (v) { setState(() { _tempo = v; _project.tempo = v; }); _onProjectChanged(); }),
             const SizedBox(height: 12),
             const Text('WORKSPACE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
             const SizedBox(height: 12),
@@ -156,7 +188,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
               crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
               children: [
-                _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, audio: engine, onChanged: () => setState(() {}))))),
+                _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, audio: engine, onChanged: _onProjectChanged)))),
                 _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PianoRollScreen(project: _project, audio: engine, onChanged: () => setState(() {}))))),
                 _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InstrumentScreen(audio: engine)))),
                 _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MixerScreen(audio: engine)))),
