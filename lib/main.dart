@@ -171,7 +171,12 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedTab,
-        onDestinationSelected: (i) => setState(() => _selectedTab = i),
+        onDestinationSelected: (i) {
+          setState(() => _selectedTab = 0);
+          if (i == 1) _loadProject();
+          if (i == 2) Navigator.push(context, MaterialPageRoute(builder: (_) => InstrumentScreen(audio: engine)));
+          if (i == 3) showAboutDialog(context: context, applicationName: 'BeatStudio', applicationVersion: '0.1.0', children: const [Text('An Android-first music creation studio. Built with Flutter, C++ and Oboe.')]);
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Studio'),
           NavigationDestination(icon: Icon(Icons.folder_open_outlined), label: 'Projects'),
