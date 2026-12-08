@@ -72,7 +72,9 @@ class BeatTrack {
   factory BeatTrack.fromJson(Map<String, dynamic> json) => BeatTrack(
     name: json['name'] as String? ?? 'Track',
     color: json['color'] as int? ?? 0xFFB69CFF,
-    steps: (json['steps'] as List<dynamic>? ?? const []).map((v) => v as bool).toList(),
+    steps: (json['steps'] as List<dynamic>? ?? const []).map((v) => v as bool).toList().isEmpty
+          ? List<bool>.filled(16, false)
+          : (json['steps'] as List<dynamic>).map((v) => v as bool).toList(),
     volume: (json['volume'] as num?)?.toDouble() ?? 0.8,
     pan: (json['pan'] as num?)?.toDouble() ?? 0,
   );
