@@ -88,7 +88,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
           for (final track in project.tracks) ...[
             Row(children: [
               SizedBox(width: 82, child: Text(track.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
-              Expanded(child: Row(children: List.generate(totalSteps, (index) {
+              Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: totalSteps * 24.0, child: Row(children: List.generate(totalSteps, (index) {
                 final stepIndex = index % track.steps.length;
                 final active = track.steps[stepIndex];
                 final playing = _playhead == index;
@@ -112,7 +112,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
                     ),
                   ),
                 ));
-              }))),
+              }))))),
             ]),
             const SizedBox(height: 10),
           ],
