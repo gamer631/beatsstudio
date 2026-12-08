@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
+import 'features/piano_roll/piano_roll_screen.dart';
 
 void main() => runApp(const ProviderScope(child: BeatStudioApp()));
 
@@ -117,7 +118,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
               mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
               children: [
                 _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, onChanged: () => setState(() {}))))),
-                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => _showComingSoon(context, 'Piano Roll')),
+                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PianoRollScreen(project: _project, onChanged: () => setState(() {}))))),
                 _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => _showComingSoon(context, 'Instruments')),
                 _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => _showComingSoon(context, 'Mixer')),
               ],
