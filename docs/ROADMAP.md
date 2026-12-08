@@ -1,21 +1,21 @@
 # BeatStudio roadmap
 
-Status reflects source code committed to the default branch; a feature is not considered production-complete merely because a UI exists.
+Status reflects committed source, not a production acceptance claim.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M001 | Flutter shell, C ABI, Oboe output, Android CI | Implemented in source; CI/APK verification pending |
-| M002 | Versioned project model, tempo, persistence, transport | Partial: JSON model and timed step transport; filesystem save/load and robust clock sync remain |
-| M003 | Step sequencer, drum sampler, velocity | Partial: editable patterns and playback via oscillator voices; sample playback, per-step velocity and swing remain |
-| M004 | Piano roll, arrangement, undo/redo | Partial: touch note grid and audition; note lengths/velocity editing, piano-roll transport, clips and undo/redo remain |
-| M005 | Synth, mixer routing, EQ, compressor, reverb, delay | Partial: 16-voice sine synth and master gain; synthesis controls, routing, effects and metering remain |
-| M006 | Recording, deterministic WAV export, autosave, recovery | Not implemented |
-| M007 | Device matrix, accessibility, profiling, signed release | Not implemented |
+| M001 | Flutter shell, C ABI, Oboe output, Android CI | Implemented in source; latest CI/APK verification pending |
+| M002 | Versioned project model, local save/open, autosave, transport | Partial: JSON persistence and debounced autosave; crash-safe transactional saves and full lifecycle recovery remain |
+| M003 | Sequencer, percussion, velocity, swing | Partial: four synthesized drum voices and timed patterns; sample import, velocity lanes, swing and pattern chaining remain |
+| M004 | Piano roll, arrangement, undo/redo | Partial: note events are sequenced and rendered to WAV; clip arrangement, note editing, quantize and undo/redo remain |
+| M005 | Instruments, mixer routing, effects | Partial: 16-voice sine synth, master gain, filter blend and delay; full synth engine, per-channel mixer, EQ, compressor, reverb and metering remain |
+| M006 | Recording, deterministic WAV export | Partial: offline stereo PCM WAV renderer; live input recording and realtime capture remain |
+| M007 | Device matrix, accessibility, profiling, signed release | Not complete; CI and physical Android validation required |
 
-## Delivery gates
+## Release gates
 
-- Keep UI/application models separate from the native real-time audio callback.
-- Add integration tests for every feature claimed to produce or record sound.
-- Verify project save/load across app restarts before calling persistence complete.
-- Do not call an APK production-ready until a release build, signing, installation, launch and physical-device audio checks pass.
-- Attach CI artifacts only after the corresponding workflow run uploads them successfully.
+- Flutter analysis and tests must pass on the final commit.
+- Android debug APK must build and be uploaded by CI.
+- Test installation, launch, audio routes, transport, project save/load and export on physical devices.
+- Profile underruns, latency, memory, battery and thermal behavior.
+- A signed production APK requires release signing credentials supplied securely through GitHub Actions secrets.
