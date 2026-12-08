@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <memory>
 
+extern "C" int32_t bs_audio_start();
+
 namespace {
 constexpr int kVoiceCount = 16;
 constexpr double kPi = 3.14159265358979323846;
