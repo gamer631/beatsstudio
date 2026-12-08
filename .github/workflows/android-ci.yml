@@ -1,0 +1,54 @@
+name: Android CI
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  flutter:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        name: Install dependencies
+      - run: dart format --output=none --set-exit-if-changed lib test
+        name: Verify formatting
+      - run: flutter analyze
+        name: Analyze
+      - run: flutter test
+        name: Unit and widget tests
+  android-apk:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    needs: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - run: python3 tool/prepare_android.py
+        name: Generate Android host and configure Oboe
+      - run: flutter pub get
+        name: Resolve Flutter packages
+      - run: flutter build apk --debug
+        name: Build debug APK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beatstudio-android-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
