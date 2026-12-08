@@ -74,8 +74,17 @@ class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
         if (voice.phase >= 2.0 * kPi) voice.phase -= 2.0 * kPi;
       }
       mixed = std::clamp(mixed * master, -0.95F, 0.95F);
+      const float cutoff = 350.0F + filter_amount_.load(std::memory_order_relaxed) * 11500.0F;
+      const float alpha = 1.0F - std::exp(-2.0F * static_cast<float>(kPi) * cutoff / static_cast<float>(sample_rate));
+      lowpass_state_ += alpha * (mixed - lowpass_state_);
+      const float dry = mixed * (1.0F - filter_amount_.load(std::memory_order_relaxed) * 0.45F) + lowpass_state_ * filter_amount_.load(std::memory_order_relaxed) * 0.45F;
+      const int32_t delay_samples = std::clamp(static_cast<int32_t>(sample_rate * 0.22), 1, static_cast<int32_t>(delay_buffer_.size()));
+      const float delayed = delay_buffer_[delay_index_];
+      delay_buffer_[delay_index_] = dry + delayed * 0.28F;
+      delay_index_ = (delay_index_ + 1) % delay_samples;
+      const float output_sample = std::clamp(dry + delayed * delay_amount_.load(std::memory_order_relaxed) * 0.55F, -0.98F, 0.98F);
       for (int32_t channel = 0; channel < channels; ++channel) {
-        output[frame * channels + channel] = mixed;
+        output[frame * channels + channel] = output_sample;
       }
     }
     return oboe::DataCallbackResult::Continue;
@@ -93,12 +102,17 @@ class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
   std::array<double, kDrumCount> drum_phase_{};
   std::array<uint32_t, kDrumCount> noise_state_{0x12345678U, 0x87654321U, 0xA5A5A5A5U, 0x5A5A5A5AU};
   std::atomic<float> master_gain_{0.7F};
+  std::atomic<float> filter_amount_{0.0F};
+  std::atomic<float> delay_amount_{0.0F};
   std::atomic<bool> test_tone_{false};
 
  private:
   std::atomic<int32_t> sample_rate_{48000};
   std::atomic<int32_t> channels_{2};
   double test_phase_ = 0.0;
+  float lowpass_state_ = 0.0F;
+  std::array<float, 96000> delay_buffer_{};
+  int32_t delay_index_ = 0;
 };
 
 std::shared_ptr<oboe::AudioStream> stream;
@@ -173,6 +187,12 @@ extern "C" int32_t bs_audio_drum_trigger(int32_t drum_type, float velocity) {
   callback.drums_[static_cast<std::size_t>(drum_type)].velocity.store(std::clamp(velocity, 0.0F, 1.0F), std::memory_order_relaxed);
   callback.drums_[static_cast<std::size_t>(drum_type)].sequence.fetch_add(1, std::memory_order_release);
   if (!running.load(std::memory_order_acquire)) return bs_audio_start();
+  return 0;
+}
+
+extern "C" int32_t bs_audio_set_effects(float filter_amount, float delay_amount) {
+  callback.filter_amount_.store(std::clamp(filter_amount, 0.0F, 1.0F), std::memory_order_relaxed);
+  callback.delay_amount_.store(std::clamp(delay_amount, 0.0F, 1.0F), std::memory_order_relaxed);
   return 0;
 }
 
