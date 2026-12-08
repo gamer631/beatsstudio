@@ -8,7 +8,8 @@ class BeatProject {
     this.stepsPerBeat = 4,
     List<BeatTrack>? tracks,
     List<BeatNote>? notes,
-  }) : tracks = tracks ?? BeatTrack.defaults(), notes = notes ?? <BeatNote>[];
+    List<BeatClip>? clips,
+  }) : tracks = tracks ?? BeatTrack.defaults(), notes = notes ?? <BeatNote>[], clips = clips ?? <BeatClip>[];
 
   String name;
   double tempo;
@@ -16,6 +17,7 @@ class BeatProject {
   int stepsPerBeat;
   final List<BeatTrack> tracks;
   final List<BeatNote> notes;
+  final List<BeatClip> clips;
 
   int get stepsPerBar => beatsPerBar * stepsPerBeat;
 
@@ -27,6 +29,7 @@ class BeatProject {
     'stepsPerBeat': stepsPerBeat,
     'tracks': tracks.map((track) => track.toJson()).toList(),
     'notes': notes.map((note) => note.toJson()).toList(),
+    'clips': clips.map((clip) => clip.toJson()).toList(),
   };
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
@@ -44,6 +47,7 @@ class BeatProject {
       stepsPerBeat: (json['stepsPerBeat'] as num?)?.toInt() ?? 4,
       tracks: rawTracks.map((item) => BeatTrack.fromJson(item as Map<String, dynamic>)).toList(),
       notes: (json['notes'] as List<dynamic>? ?? const []).map((item) => BeatNote.fromJson(item as Map<String, dynamic>)).toList(),
+      clips: (json['clips'] as List<dynamic>? ?? const []).map((item) => BeatClip.fromJson(item as Map<String, dynamic>)).toList(),
     );
   }
 }
@@ -96,5 +100,25 @@ class BeatNote {
     step: (json['step'] as num).toInt(),
     length: (json['length'] as num?)?.toInt() ?? 1,
     velocity: (json['velocity'] as num?)?.toDouble() ?? 0.8,
+  );
+}
+
+
+class BeatClip {
+  BeatClip({required this.trackIndex, required this.startStep, this.lengthSteps = 4});
+  int trackIndex;
+  int startStep;
+  int lengthSteps;
+
+  Map<String, Object?> toJson() => {
+    'trackIndex': trackIndex,
+    'startStep': startStep,
+    'lengthSteps': lengthSteps,
+  };
+
+  factory BeatClip.fromJson(Map<String, dynamic> json) => BeatClip(
+    trackIndex: (json['trackIndex'] as num).toInt(),
+    startStep: (json['startStep'] as num).toInt(),
+    lengthSteps: (json['lengthSteps'] as num?)?.toInt() ?? 4,
   );
 }
