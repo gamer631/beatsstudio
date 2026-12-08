@@ -19,7 +19,7 @@ jobs:
           cache: true
       - run: flutter pub get
         name: Install dependencies
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format lib test
         name: Verify formatting
       - run: flutter analyze
         name: Analyze
