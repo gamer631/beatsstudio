@@ -9,7 +9,7 @@ import '../domain/project.dart';
 class WavExporter {
   static const int sampleRate = 44100;
 
-  Future<File> export(BeatProject project, {int bars = 4}) async {
+  Uint8List renderBytes(BeatProject project, {int bars = 4}) {
     final samplesPerStep = (sampleRate * 60 / project.tempo / project.stepsPerBeat).round();
     final totalSteps = project.stepsPerBar * bars;
     final frameCount = totalSteps * samplesPerStep;
@@ -59,7 +59,11 @@ class WavExporter {
       pcm[frame * 2 + 1] = sample;
     }
 
-    final bytes = _wavBytes(pcm);
+    return _wavBytes(pcm);
+  }
+
+  Future<File> export(BeatProject project, {int bars = 4}) async {
+    final bytes = renderBytes(project, bars: bars);
     final root = await getApplicationDocumentsDirectory();
     final output = File('${root.path}/BeatStudio/Exports');
     if (!await output.exists()) await output.create(recursive: true);
