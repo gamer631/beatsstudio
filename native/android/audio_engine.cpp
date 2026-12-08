@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 
@@ -123,7 +124,7 @@ extern "C" int32_t bs_audio_note_on(int32_t voice_index, int32_t midi_note, floa
     if (result != 0) return result;
   }
   const float frequency = 440.0F * std::pow(2.0F, (static_cast<float>(midi_note) - 69.0F) / 12.0F);
-  auto& voice = callback.voices_[static_cast<size_t>(voice_index)];
+  auto& voice = callback.voices_[static_cast<std::size_t>(voice_index)];
   voice.frequency.store(frequency, std::memory_order_relaxed);
   voice.gain.store(std::clamp(velocity, 0.0F, 1.0F) * 0.12F, std::memory_order_relaxed);
   voice.gate.store(true, std::memory_order_release);
