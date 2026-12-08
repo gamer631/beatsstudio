@@ -1,6 +1,8 @@
 import 'dart:ffi' as ffi;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'domain/project.dart';
+import 'features/sequencer/sequencer_screen.dart';
 
 void main() => runApp(const ProviderScope(child: BeatStudioApp()));
 
@@ -57,6 +59,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
   bool _running = false;
   int _selectedTab = 0;
   double _tempo = 120;
+  late BeatProject _project = BeatProject();
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +67,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('BEATSTUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
-        actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.settings_outlined))],
+        actions: [IconButton(onPressed: () => _showProjectJson(context), icon: const Icon(Icons.save_outlined))],
       ),
       body: SafeArea(
         child: ListView(
@@ -92,7 +95,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
                     label: Text(_running ? 'STOP AUDIO' : 'TEST AUDIO'),
                   )),
                   const SizedBox(width: 10),
-                  OutlinedButton.icon(onPressed: () {}, icon: const Icon(Icons.add), label: const Text('NEW')),
+                  OutlinedButton.icon(onPressed: () => setState(() { _project = BeatProject(); _tempo = 120; }), icon: const Icon(Icons.add), label: const Text('NEW')),
                 ]),
                 if (!engine.available) ...[
                   const SizedBox(height: 12),
@@ -105,24 +108,24 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
               const Text('SESSION CONTROL', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
               Text('${_tempo.round()} BPM', style: const TextStyle(color: Color(0xFFBDAAFF), fontWeight: FontWeight.bold)),
             ]),
-            Slider(value: _tempo, min: 60, max: 200, divisions: 140, onChanged: (v) => setState(() => _tempo = v)),
+            Slider(value: _tempo, min: 60, max: 200, divisions: 140, onChanged: (v) => setState(() { _tempo = v; _project.tempo = v; })),
             const SizedBox(height: 12),
             const Text('WORKSPACE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
             const SizedBox(height: 12),
             GridView.count(
               crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
-              children: const [
-                _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm'),
-                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies'),
-                _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound'),
-                _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks'),
+              children: [
+                _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, onChanged: () => setState(() {}))))),
+                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => _showComingSoon(context, 'Piano Roll')),
+                _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => _showComingSoon(context, 'Instruments')),
+                _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => _showComingSoon(context, 'Mixer')),
               ],
             ),
             const SizedBox(height: 20),
-            const Text('M001 · AUDIO FOUNDATION', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
+            const Text('M002–M003 · PROJECT + SEQUENCER', style: TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.2)),
             const SizedBox(height: 6),
-            const Text('This first build validates the native audio path. Sequencing, instruments and project editing arrive in later milestones.', style: TextStyle(color: Colors.white60, height: 1.45)),
+            const Text('Project model, editable drum patterns and track level controls are now in place. Native sample playback and the remaining production tools are still under development.', style: TextStyle(color: Colors.white60, height: 1.45)),
           ],
         ),
       ),
@@ -141,12 +144,16 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
 }
 
 class _WorkspaceCard extends StatelessWidget {
-  const _WorkspaceCard({required this.icon, required this.title, required this.subtitle});
+  const _WorkspaceCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: const Color(0xFF171722), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -156,5 +163,19 @@ class _WorkspaceCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11)),
         ]),
-      );
+      ));
+}
+
+void _showComingSoon(BuildContext context, String feature) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$feature is planned for a later milestone.')));
+}
+
+void _showProjectJson(BuildContext context) {
+  final project = (context.findAncestorStateOfType<_StudioHomeState>())?._project;
+  if (project == null) return;
+  showDialog<void>(context: context, builder: (context) => AlertDialog(
+    title: const Text('Project data'),
+    content: SingleChildScrollView(child: SelectableText(project.encode())),
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('CLOSE'))],
+  ));
 }
