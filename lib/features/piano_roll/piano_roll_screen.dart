@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../audio/audio_engine.dart';
 import '../../domain/project.dart';
 
 class PianoRollScreen extends StatefulWidget {
-  const PianoRollScreen({super.key, required this.project, required this.onChanged});
+  const PianoRollScreen({super.key, required this.project, required this.onChanged, required this.audio});
   final BeatProject project;
   final VoidCallback onChanged;
+  final AudioEngine audio;
 
   @override
   State<PianoRollScreen> createState() => _PianoRollScreenState();
@@ -60,6 +62,8 @@ class _PianoRollScreenState extends State<PianoRollScreen> {
                       setState(() {
                         if (existing == null) {
                           widget.project.notes.add(BeatNote(pitch: pitch, step: column));
+                          widget.audio.noteOn(0, pitch, velocity: 0.65);
+                          Future<void>.delayed(const Duration(milliseconds: 180), () => widget.audio.noteOff(0));
                         } else {
                           widget.project.notes.remove(existing);
                         }
