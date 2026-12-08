@@ -1,5 +1,6 @@
 import 'dart:ffi' as ffi;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'domain/project.dart';
 import 'features/sequencer/sequencer_screen.dart';
@@ -68,7 +69,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('BEATSTUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
-        actions: [IconButton(onPressed: () => _showProjectJson(context), icon: const Icon(Icons.save_outlined))],
+        actions: [IconButton(onPressed: () => _showProjectJson(context, _project), icon: const Icon(Icons.data_object_outlined))],
       ),
       body: SafeArea(
         child: ListView(
@@ -171,12 +172,13 @@ void _showComingSoon(BuildContext context, String feature) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$feature is planned for a later milestone.')));
 }
 
-void _showProjectJson(BuildContext context) {
-  final project = (context.findAncestorStateOfType<_StudioHomeState>())?._project;
-  if (project == null) return;
+void _showProjectJson(BuildContext context, BeatProject project) {
   showDialog<void>(context: context, builder: (context) => AlertDialog(
     title: const Text('Project data'),
     content: SingleChildScrollView(child: SelectableText(project.encode())),
-    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('CLOSE'))],
+    actions: [
+      TextButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: project.encode())); if (context.mounted) Navigator.pop(context); }, child: const Text('COPY JSON')),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('CLOSE')),
+    ],
   ));
 }
