@@ -50,6 +50,9 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
   final ProjectStorage _storage = ProjectStorage();
   final WavExporter _exporter = WavExporter();
   bool _busy = false;
+  String _lastSnapshot = BeatProject().encode();
+  final List<String> _undoStack = [];
+  final List<String> _redoStack = [];
   Timer? _autosaveTimer;
 
   @override
@@ -74,11 +77,38 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
   }
 
   void _onProjectChanged() {
+    final snapshot = _project.encode();
+    if (snapshot != _lastSnapshot) {
+      _undoStack.add(_lastSnapshot);
+      if (_undoStack.length > 50) _undoStack.removeAt(0);
+      _redoStack.clear();
+      _lastSnapshot = snapshot;
+    }
     if (mounted) setState(() {});
     _autosaveTimer?.cancel();
     _autosaveTimer = Timer(const Duration(milliseconds: 1200), () {
       _storage.save(_project);
     });
+  }
+
+  void _undo() {
+    if (_undoStack.isEmpty) return;
+    _redoStack.add(_project.encode());
+    _project = BeatProject.decode(_undoStack.removeLast());
+    _lastSnapshot = _project.encode();
+    _tempo = _project.tempo;
+    setState(() {});
+    _onProjectChanged();
+  }
+
+  void _redo() {
+    if (_redoStack.isEmpty) return;
+    _undoStack.add(_project.encode());
+    _project = BeatProject.decode(_redoStack.removeLast());
+    _lastSnapshot = _project.encode();
+    _tempo = _project.tempo;
+    setState(() {});
+    _onProjectChanged();
   }
 
   Future<void> _saveProject() async {
@@ -110,7 +140,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
       ));
       if (selected == null || !mounted) return;
       final loaded = await _storage.load(selected);
-      setState(() { _project = loaded; _tempo = loaded.tempo; });
+      setState(() { _project = loaded; _tempo = loaded.tempo; _undoStack.clear(); _redoStack.clear(); _lastSnapshot = loaded.encode(); });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Opened ${loaded.name}')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Open failed: $error')));
@@ -135,6 +165,8 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
       appBar: AppBar(
         title: const Text('BEATSTUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
+          IconButton(tooltip: 'Undo', onPressed: _undoStack.isEmpty ? null : _undo, icon: const Icon(Icons.undo)),
+          IconButton(tooltip: 'Redo', onPressed: _redoStack.isEmpty ? null : _redo, icon: const Icon(Icons.redo)),
           IconButton(tooltip: 'Open project', onPressed: _busy ? null : _loadProject, icon: const Icon(Icons.folder_open)),
           IconButton(tooltip: 'Save project', onPressed: _busy ? null : _saveProject, icon: const Icon(Icons.save_outlined)),
           PopupMenuButton<String>(onSelected: (value) { if (value == 'wav') _exportWav(); if (value == 'json') _showProjectJson(context, _project); }, itemBuilder: (_) => const [PopupMenuItem(value: 'wav', child: Text('Export 4 bars to WAV')), PopupMenuItem(value: 'json', child: Text('View project JSON'))]),
@@ -168,7 +200,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
                     label: Text(_running ? 'STOP AUDIO' : 'TEST AUDIO'),
                   )),
                   const SizedBox(width: 10),
-                  OutlinedButton.icon(onPressed: () { setState(() { _project = BeatProject(); _tempo = 120; }); _onProjectChanged(); }, icon: const Icon(Icons.add), label: const Text('NEW')),
+                  OutlinedButton.icon(onPressed: () { setState(() { _project = BeatProject(); _tempo = 120; _undoStack.clear(); _redoStack.clear(); _lastSnapshot = _project.encode(); }); _onProjectChanged(); }, icon: const Icon(Icons.add), label: const Text('NEW')),
                 ]),
                 if (!engine.available) ...[
                   const SizedBox(height: 12),
