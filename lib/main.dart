@@ -222,7 +222,7 @@ class _StudioHomeState extends ConsumerState<StudioHome> with WidgetsBindingObse
               mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
               children: [
                 _WorkspaceCard(icon: Icons.grid_on_rounded, title: 'Step Sequencer', subtitle: 'Build your rhythm', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SequencerScreen(project: _project, audio: engine, onChanged: _onProjectChanged)))),
-                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PianoRollScreen(project: _project, audio: engine, onChanged: () => setState(() {}))))),
+                _WorkspaceCard(icon: Icons.piano_rounded, title: 'Piano Roll', subtitle: 'Compose melodies', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PianoRollScreen(project: _project, audio: engine, onChanged: _onProjectChanged)))),
                 _WorkspaceCard(icon: Icons.graphic_eq_rounded, title: 'Instruments', subtitle: 'Shape your sound', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InstrumentScreen(audio: engine)))),
                 _WorkspaceCard(icon: Icons.tune_rounded, title: 'Mixer', subtitle: 'Mix your tracks', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MixerScreen(audio: engine)))),
               ],
