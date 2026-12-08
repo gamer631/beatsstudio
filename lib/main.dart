@@ -147,10 +147,6 @@ class _WorkspaceCard extends StatelessWidget {
       ));
 }
 
-void _showComingSoon(BuildContext context, String feature) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$feature is planned for a later milestone.')));
-}
-
 void _showProjectJson(BuildContext context, BeatProject project) {
   showDialog<void>(context: context, builder: (context) => AlertDialog(
     title: const Text('Project data'),
