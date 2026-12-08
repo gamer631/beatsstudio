@@ -17,6 +17,7 @@ struct Voice {
   std::atomic<float> gain{0.0F};
   std::atomic<bool> gate{false};
   double phase = 0.0;
+  float envelope = 0.0F;
 };
 
 class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
@@ -34,11 +35,14 @@ class BeatStudioAudio final : public oboe::AudioStreamDataCallback {
         test_phase_ += 2.0 * kPi * 440.0 / sample_rate;
         if (test_phase_ >= 2.0 * kPi) test_phase_ -= 2.0 * kPi;
       }
+      const float envelope_step = static_cast<float>(1.0 - std::exp(-1.0 / (sample_rate * 0.005)));
       for (auto& voice : voices_) {
-        if (!voice.gate.load(std::memory_order_relaxed)) continue;
+        const bool gate = voice.gate.load(std::memory_order_relaxed);
+        const float target = gate ? voice.gain.load(std::memory_order_relaxed) : 0.0F;
+        voice.envelope += (target - voice.envelope) * envelope_step;
+        if (voice.envelope < 0.00001F) { voice.envelope = 0.0F; continue; }
         const float frequency = voice.frequency.load(std::memory_order_relaxed);
-        const float gain = voice.gain.load(std::memory_order_relaxed);
-        mixed += static_cast<float>(std::sin(voice.phase)) * gain;
+        mixed += static_cast<float>(std::sin(voice.phase)) * voice.envelope;
         voice.phase += 2.0 * kPi * frequency / sample_rate;
         if (voice.phase >= 2.0 * kPi) voice.phase -= 2.0 * kPi;
       }
