@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(beatstudio_audio LANGUAGES CXX)
+add_library(beatstudio_audio SHARED audio_engine.cpp)
+target_compile_features(beatstudio_audio PRIVATE cxx_std_17)
+target_compile_options(beatstudio_audio PRIVATE -Wall -Wextra -Wpedantic)
+find_package(oboe REQUIRED CONFIG)
+target_link_libraries(beatstudio_audio PRIVATE oboe::oboe log)
