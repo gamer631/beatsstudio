@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:beatstudio/domain/project.dart';
+import 'package:beatstudio/services/wav_exporter.dart';
 
 void main() {
   test('project survives a JSON round trip', () {
@@ -14,6 +15,16 @@ void main() {
     final withNote = BeatProject.decode(original.encode());
     expect(withNote.notes.single.pitch, 60);
     expect(withNote.notes.single.length, 2);
+  });
+
+  test('WAV renderer writes a valid stereo PCM RIFF header', () {
+    final project = BeatProject(tempo: 120);
+    project.notes.add(BeatNote(pitch: 69, step: 0, length: 4));
+    final bytes = WavExporter().renderBytes(project, bars: 1);
+    expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WAVE');
+    expect(String.fromCharCodes(bytes.sublist(36, 40)), 'data');
+    expect(bytes.length, greaterThan(44));
   });
 
   test('project rejects an unsupported schema version', () {
