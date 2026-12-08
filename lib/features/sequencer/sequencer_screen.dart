@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../audio/audio_engine.dart';
 import '../../domain/project.dart';
 
 class SequencerScreen extends StatefulWidget {
-  const SequencerScreen({super.key, required this.project, required this.onChanged});
+  const SequencerScreen({super.key, required this.project, required this.onChanged, required this.audio});
   final BeatProject project;
   final VoidCallback onChanged;
+  final AudioEngine audio;
 
   @override
   State<SequencerScreen> createState() => _SequencerScreenState();
@@ -12,6 +15,39 @@ class SequencerScreen extends StatefulWidget {
 
 class _SequencerScreenState extends State<SequencerScreen> {
   int _bars = 1;
+  Timer? _clock;
+  int _playhead = 0;
+
+  void _togglePlayback() {
+    if (_clock != null) {
+      _clock?.cancel();
+      _clock = null;
+      setState(() {});
+      return;
+    }
+    if (!widget.audio.available) return;
+    final stepMicros = (60000000 / widget.project.tempo / widget.project.stepsPerBeat).round();
+    _clock = Timer.periodic(Duration(microseconds: stepMicros), (_) {
+      final step = _playhead % widget.project.stepsPerBar;
+      for (var i = 0; i < widget.project.tracks.length && i < 4; i++) {
+        final track = widget.project.tracks[i];
+        if (track.steps[step % track.steps.length]) {
+          final midi = [36, 48, 60, 72][i];
+          widget.audio.noteOn(i, midi, velocity: track.volume);
+          Future<void>.delayed(const Duration(milliseconds: 90), () => widget.audio.noteOff(i));
+        }
+      }
+      setState(() => _playhead = (_playhead + 1) % (widget.project.stepsPerBar * _bars));
+    });
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    for (var i = 0; i < 4; i++) { widget.audio.noteOff(i); }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +55,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
     final totalSteps = project.stepsPerBar * _bars;
     return Scaffold(
       appBar: AppBar(title: const Text('STEP SEQUENCER'), actions: [
+        IconButton(onPressed: _togglePlayback, icon: Icon(_clock == null ? Icons.play_arrow : Icons.stop), tooltip: _clock == null ? 'Play pattern' : 'Stop pattern'),
         PopupMenuButton<int>(
           initialValue: _bars,
           onSelected: (value) => setState(() => _bars = value),
@@ -46,6 +83,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
               Expanded(child: Row(children: List.generate(totalSteps, (index) {
                 final stepIndex = index % track.steps.length;
                 final active = track.steps[stepIndex];
+                final playing = _playhead == index;
                 final beatStart = index % project.stepsPerBar == 0;
                 return Expanded(child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1.5),
@@ -58,7 +96,7 @@ class _SequencerScreenState extends State<SequencerScreen> {
                       duration: const Duration(milliseconds: 100),
                       height: 38,
                       decoration: BoxDecoration(
-                        color: active ? Color(track.color) : (beatStart ? Colors.white12 : const Color(0xFF242431)),
+                        color: playing ? Colors.white : (active ? Color(track.color) : (beatStart ? Colors.white12 : const Color(0xFF242431))),
                         borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: active ? Colors.white24 : Colors.white.withValues(alpha: 0.04)),
                       ),
