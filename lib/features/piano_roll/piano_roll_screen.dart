@@ -53,7 +53,7 @@ class _PianoRollScreenState extends State<PianoRollScreen> {
                   color: isBlack ? const Color(0xFF242431) : const Color(0xFF343442),
                   child: Text(noteName, style: TextStyle(fontSize: 10, color: isBlack ? Colors.white70 : Colors.white)),
                 ),
-                Expanded(child: Row(children: List.generate(steps, (column) {
+                Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: steps * 24.0, child: Row(children: List.generate(steps, (column) {
                   final matches = widget.project.notes.where((n) => n.pitch == pitch && n.step == column).toList();
                   final existing = matches.isEmpty ? null : matches.first;
                   final beat = column % widget.project.stepsPerBar == 0;
@@ -79,7 +79,7 @@ class _PianoRollScreenState extends State<PianoRollScreen> {
                       ),
                     ),
                   ));
-                }))),
+                }))))),
               ]),
             );
           },
