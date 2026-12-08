@@ -20,7 +20,7 @@ class WavExporter {
         start: note.step * samplesPerStep,
         end: (note.step + note.length) * samplesPerStep,
         frequency: 440 * math.pow(2, (note.pitch - 69) / 12),
-        gain: note.velocity.clamp(0.0, 1.0) * 0.22,
+        gain: note.velocity.clamp(0.0, 1.0).toDouble() * 0.22,
       ));
     }
 
@@ -32,8 +32,8 @@ class WavExporter {
         if (frame < voice.start || frame >= voice.end) continue;
         final elapsed = frame - voice.start;
         final release = voice.end - frame;
-        final envelope = math.min(1.0, elapsed / (sampleRate * 0.008)) *
-            math.min(1.0, release / (sampleRate * 0.04));
+        final envelope = (math.min(1.0, elapsed / (sampleRate * 0.008)) *
+            math.min(1.0, release / (sampleRate * 0.04))).toDouble();
         mix += math.sin(2 * math.pi * voice.frequency * elapsed / sampleRate) * voice.gain * envelope;
       }
 
@@ -42,7 +42,7 @@ class WavExporter {
         final track = project.tracks[trackIndex];
         if (track.steps.isEmpty || !track.steps[patternStep % track.steps.length]) continue;
         final time = localFrame / sampleRate;
-        final gain = track.volume.clamp(0.0, 1.0);
+        final gain = track.volume.clamp(0.0, 1.0).toDouble();
         if (trackIndex == 0 || track.name.toLowerCase().contains('kick')) {
           final frequency = 48 + 90 * math.exp(-time * 24);
           mix += math.sin(2 * math.pi * frequency * time) * math.exp(-time * 16) * gain * 0.7;
