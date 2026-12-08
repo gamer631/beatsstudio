@@ -94,6 +94,7 @@ extern "C" int32_t bs_audio_start() {
 
 extern "C" int32_t bs_audio_stop() {
   if (!stream) { running.store(false, std::memory_order_release); return 0; }
+  callback.test_tone_.store(false, std::memory_order_relaxed);
   for (auto& voice : callback.voices_) voice.gate.store(false, std::memory_order_relaxed);
   const auto result = stream->requestStop();
   stream->close();
